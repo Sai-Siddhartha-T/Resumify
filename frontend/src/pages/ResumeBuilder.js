@@ -165,16 +165,29 @@ const ResumeBuilder = () => {
     [template]
   );
 
-  const activeTemplateConfig = useMemo(
-    () => ({
+  const LAYOUT_LABELS = {
+    single: "Single Column",
+    "sidebar-left": "Left Sidebar",
+    "sidebar-right": "Right Sidebar",
+    banner: "Banner Top",
+    "split-header": "Split Header",
+    timeline: "Timeline",
+    card: "Card Grid",
+    compact: "Compact Dense",
+    academic: "Classic Serif",
+  };
+
+  const activeTemplateConfig = useMemo(() => {
+    const resolvedLayout = templateOverrides.layout || baseTemplateConfig.layout;
+    return {
       ...baseTemplateConfig,
-      layout: templateOverrides.layout || baseTemplateConfig.layout,
+      layout: resolvedLayout,
+      layoutLabel: LAYOUT_LABELS[resolvedLayout] || baseTemplateConfig.layoutLabel,
       headerStyle:
         templateOverrides.headerStyle || baseTemplateConfig.headerStyle,
       spacing: templateOverrides.spacing || baseTemplateConfig.spacing,
-    }),
-    [baseTemplateConfig, templateOverrides]
-  );
+    };
+  }, [baseTemplateConfig, templateOverrides]);
 
   const handleSelectTemplate = (tplId) => {
     const cfg = getTemplateById(tplId);
