@@ -18,11 +18,13 @@ model User {
 }
 
 model Resume {
-  id      Int    @id @default(autoincrement())
-  title   String
-  content json
-  userId  Int
-  user    User   @relation(fields: [userId], references: [id])
-  createdAt DateTime @default(now())  
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   Json
+  template  String   @default("modern")
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
