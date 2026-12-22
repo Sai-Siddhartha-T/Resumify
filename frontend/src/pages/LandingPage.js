@@ -63,22 +63,22 @@ const FEATURES = [
 
 const TEMPLATES_PREVIEW = [
   {
-    id: "modern",
-    name: "Modern Executive",
+    id: "modern-1",
+    name: "Modern Apex",
     badge: "Most Popular",
     accent: "#2563eb",
     desc: "Clean hierarchy tailored for tech, product & leadership roles.",
   },
   {
-    id: "minimal",
-    name: "ATS Minimalist",
-    badge: "99% ATS Safe",
+    id: "ats-friendly-1",
+    name: "ATS-Friendly Apex",
+    badge: "ATS-Safe",
     accent: "#0f172a",
     desc: "Single-column perfection engineered for enterprise ATS parsers.",
   },
   {
-    id: "creative",
-    name: "Creative Studio",
+    id: "creative-2",
+    name: "Creative Meridian",
     badge: "Design Forward",
     accent: "#7c3aed",
     desc: "Balanced sidebar accent for designers, marketers & founders.",
@@ -138,6 +138,12 @@ const LandingPage = () => {
               className="transition hover:text-white"
             >
               Job Tracker
+            </button>
+            <button
+              onClick={() => navigate("/interview-prep")}
+              className="transition hover:text-white"
+            >
+              Interview Prep
             </button>
             <a href="#faq" className="transition hover:text-white">
               FAQ

@@ -6,6 +6,7 @@ const passport = require("passport");
 
 const authRoutes = require("./routes/authRoutes");
 const resumesRoute = require("./routes/resumes");
+const aiRoute = require("./routes/ai");
 
 require("./config/passport"); // OAuth strategies
 
@@ -41,6 +42,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/resumes", resumesRoute);
+app.use("/api/ai", aiRoute);
 
 // =======================
 // SERVER

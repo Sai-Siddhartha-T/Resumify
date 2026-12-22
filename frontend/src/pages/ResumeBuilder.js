@@ -20,8 +20,16 @@ import {
   FileJson,
   Upload,
   Mail,
+  LayoutGrid,
+  ShieldCheck,
 } from "lucide-react";
 import { analyzeATS, BULLET_ENHANCERS } from "../utils/atsAnalyzer";
+import { exportResumeToDocx } from "../utils/exportDocx";
+import DynamicResumePreview from "../components/Templates/DynamicResumePreview";
+import {
+  TEMPLATES_REGISTRY,
+  getTemplateById,
+} from "../data/templatesRegistry";
 
 const API_BASE = "http://localhost:5000/api";
 const STORAGE_KEY = "resumify_draft_v2";
@@ -132,16 +140,66 @@ const ResumeBuilder = () => {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const [template, setTemplate] = useState(
+  const initialTemplateId =
     location.state?.selectedTemplate ||
-      localStorage.getItem("selectedTemplate") ||
-      "modern"
-  );
+    localStorage.getItem("selectedTemplate") ||
+    "modern-1";
+
+  const initialTemplateConfig =
+    location.state?.templateConfig || getTemplateById(initialTemplateId);
+
+  const [template, setTemplate] = useState(initialTemplateConfig.id);
+  const [templateOverrides, setTemplateOverrides] = useState({
+    layout: null,
+    headerStyle: null,
+    spacing: null,
+  });
 
   const [customization, setCustomization] = useState({
-    color: "#2563eb",
-    font: "'Inter', sans-serif",
+    color: initialTemplateConfig.accent || "#2563eb",
+    font: initialTemplateConfig.font || "'Inter', sans-serif",
   });
+
+  const baseTemplateConfig = useMemo(
+    () => getTemplateById(template),
+    [template]
+  );
+
+  const activeTemplateConfig = useMemo(
+    () => ({
+      ...baseTemplateConfig,
+      layout: templateOverrides.layout || baseTemplateConfig.layout,
+      headerStyle:
+        templateOverrides.headerStyle || baseTemplateConfig.headerStyle,
+      spacing: templateOverrides.spacing || baseTemplateConfig.spacing,
+    }),
+    [baseTemplateConfig, templateOverrides]
+  );
+
+  const handleSelectTemplate = (tplId) => {
+    const cfg = getTemplateById(tplId);
+    setTemplate(cfg.id);
+    setTemplateOverrides({ layout: null, headerStyle: null, spacing: null });
+    setCustomization({
+      color: cfg.accent,
+      font: cfg.font,
+    });
+  };
+
+  // Sync if user navigates back to /resume-builder with a different template selected
+  useEffect(() => {
+    if (location.state?.selectedTemplate) {
+      const cfg =
+        location.state.templateConfig ||
+        getTemplateById(location.state.selectedTemplate);
+      setTemplate(cfg.id);
+      setTemplateOverrides({ layout: null, headerStyle: null, spacing: null });
+      setCustomization({
+        color: cfg.accent,
+        font: cfg.font,
+      });
+    }
+  }, [location.state?.selectedTemplate, location.state?.templateConfig]);
 
   const [resume, setResume] = useState(() => {
     if (location.state?.resume?.content) {
@@ -359,6 +417,19 @@ const ResumeBuilder = () => {
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "Saving..." : "Save"}
+            </button>
+
+            <button
+              onClick={() =>
+                exportResumeToDocx(
+                  resume,
+                  `${(resume.name || "resume").toLowerCase().replace(/\s+/g, "-")}.doc`
+                )
+              }
+              title="Export Word (.doc)"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              DOCX
             </button>
 
             <button
@@ -853,24 +924,145 @@ const ResumeBuilder = () => {
 
             {activeTab === "design" && (
               <div className="space-y-5">
+                {/* Active Template Banner */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        Active Template
+                      </p>
+                      <h2 className="text-sm font-bold text-slate-900">
+                        {activeTemplateConfig.name}
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        {activeTemplateConfig.layoutLabel} •{" "}
+                        {activeTemplateConfig.category}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        activeTemplateConfig.atsSafe
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-purple-100 text-purple-700"
+                      }`}
+                    >
+                      {activeTemplateConfig.atsSafe && (
+                        <ShieldCheck className="h-3 w-3" />
+                      )}
+                      {activeTemplateConfig.classification}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => navigate("/select-template")}
+                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    Browse All {TEMPLATES_REGISTRY.length} Templates
+                  </button>
+                </div>
+
+                {/* Quick Template Switcher */}
                 <div>
-                  <h2 className="mb-2 text-base font-bold">Template Layout</h2>
+                  <h3 className="mb-1.5 text-sm font-bold">
+                    Quick Switch Template
+                  </h3>
+                  <select
+                    value={template}
+                    onChange={(e) => handleSelectTemplate(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  >
+                    {TEMPLATES_REGISTRY.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name} ({tpl.layoutLabel} • {tpl.classification})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Layout Override */}
+                <div>
+                  <h3 className="mb-2 text-sm font-bold">Layout Structure</h3>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { id: "modern", label: "Modern" },
-                      { id: "minimal", label: "ATS Minimal" },
-                      { id: "creative", label: "Creative Sidebar" },
-                    ].map((tpl) => (
+                      { id: "single", label: "Single Column" },
+                      { id: "sidebar-left", label: "Left Sidebar" },
+                      { id: "sidebar-right", label: "Right Sidebar" },
+                      { id: "banner", label: "Banner Top" },
+                      { id: "split-header", label: "Split Header" },
+                      { id: "timeline", label: "Timeline" },
+                      { id: "card", label: "Card Grid" },
+                      { id: "compact", label: "Compact" },
+                      { id: "academic", label: "Classic Serif" },
+                    ].map((l) => (
                       <button
-                        key={tpl.id}
-                        onClick={() => setTemplate(tpl.id)}
-                        className={`rounded-xl border px-3 py-3 text-xs font-bold transition ${
-                          template === tpl.id
+                        key={l.id}
+                        onClick={() =>
+                          setTemplateOverrides((prev) => ({
+                            ...prev,
+                            layout: l.id,
+                          }))
+                        }
+                        className={`rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
+                          activeTemplateConfig.layout === l.id
                             ? "border-blue-600 bg-blue-50 text-blue-700"
                             : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                         }`}
                       >
-                        {tpl.label}
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Spacing */}
+                <div>
+                  <h3 className="mb-2 text-sm font-bold">Spacing &amp; Density</h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    {["compact", "balanced", "relaxed"].map((sp) => (
+                      <button
+                        key={sp}
+                        onClick={() =>
+                          setTemplateOverrides((prev) => ({
+                            ...prev,
+                            spacing: sp,
+                          }))
+                        }
+                        className={`rounded-lg border px-3 py-2 text-xs font-bold capitalize transition ${
+                          activeTemplateConfig.spacing === sp
+                            ? "border-blue-600 bg-blue-50 text-blue-700"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {sp}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Header Style */}
+                <div>
+                  <h3 className="mb-2 text-sm font-bold">Section Heading Style</h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: "underline", label: "Underline" },
+                      { id: "border-left", label: "Left Accent" },
+                      { id: "banner", label: "Solid Banner" },
+                    ].map((hs) => (
+                      <button
+                        key={hs.id}
+                        onClick={() =>
+                          setTemplateOverrides((prev) => ({
+                            ...prev,
+                            headerStyle: hs.id,
+                          }))
+                        }
+                        className={`rounded-lg border px-2.5 py-2 text-xs font-bold transition ${
+                          activeTemplateConfig.headerStyle === hs.id
+                            ? "border-blue-600 bg-blue-50 text-blue-700"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {hs.label}
                       </button>
                     ))}
                   </div>
@@ -938,10 +1130,10 @@ const ResumeBuilder = () => {
                 <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div>
                     <h2 className="text-sm font-bold text-slate-700">
-                      Overall ATS Score
+                      Internal ATS Compatibility Diagnostic
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Based on formatting, metrics, verbs &amp; completeness
+                      Heuristic check for structure, metrics, verbs &amp; completeness — not a guaranteed employer ATS score.
                     </p>
                   </div>
                   <div className={`text-3xl font-extrabold ${scoreColor}`}>
@@ -1032,352 +1224,43 @@ const ResumeBuilder = () => {
         </aside>
 
         {/* RIGHT LIVE PREVIEW PANEL */}
-        <main className="flex justify-center lg:col-span-7 print:col-span-12">
-          <div
-            className="w-full max-w-[820px] rounded-xl bg-white p-8 shadow-xl print:max-w-none print:rounded-none print:p-6 print:shadow-none"
-            style={{ fontFamily: customization.font }}
-          >
-            {template === "creative" ? (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {/* Sidebar */}
-                <div
-                  className="rounded-lg p-5 text-white"
-                  style={{ backgroundColor: customization.color }}
-                >
-                  <h1 className="text-2xl font-extrabold leading-tight">
-                    {resume.name || "Your Name"}
-                  </h1>
-                  <p className="mt-1 text-sm font-medium text-white/85">
-                    {resume.title || "Professional Title"}
-                  </p>
-                  <div className="mt-5 space-y-1.5 text-xs text-white/90">
-                    {resume.contact?.email && <p>{resume.contact.email}</p>}
-                    {resume.contact?.phone && <p>{resume.contact.phone}</p>}
-                    {resume.contact?.location && <p>{resume.contact.location}</p>}
-                    {resume.contact?.linkedin && <p>{resume.contact.linkedin}</p>}
-                    {resume.contact?.github && <p>{resume.contact.github}</p>}
-                  </div>
-                  {(resume.skills || []).length > 0 && (
-                    <div className="mt-6">
-                      <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-white/80">
-                        Skills
-                      </h2>
-                      <div className="flex flex-wrap gap-1.5">
-                        {resume.skills.map((s, i) => (
-                          <span
-                            key={i}
-                            className="rounded bg-white/20 px-2 py-0.5 text-[11px] font-medium"
-                          >
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Main Column */}
-                <div className="space-y-5 md:col-span-2">
-                  {resume.summary && (
-                    <section>
-                      <h2
-                        className="mb-1.5 text-xs font-bold uppercase tracking-wider"
-                        style={{ color: customization.color }}
-                      >
-                        Profile
-                      </h2>
-                      <p className="text-xs leading-relaxed text-slate-700">
-                        {resume.summary}
-                      </p>
-                    </section>
-                  )}
-
-                  {(resume.experience || []).length > 0 && (
-                    <section>
-                      <h2
-                        className="mb-2 text-xs font-bold uppercase tracking-wider"
-                        style={{ color: customization.color }}
-                      >
-                        Experience
-                      </h2>
-                      <div className="space-y-3">
-                        {resume.experience.map((exp, i) => (
-                          <div key={i}>
-                            <div className="flex items-baseline justify-between gap-2">
-                              <h3 className="text-sm font-bold text-slate-900">
-                                {exp.role}
-                              </h3>
-                              <span className="text-[11px] text-slate-500">
-                                {exp.period}
-                              </span>
-                            </div>
-                            <p className="text-xs font-medium text-slate-600">
-                              {exp.company}
-                            </p>
-                            <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700">
-                              {exp.description}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {(resume.projects || []).length > 0 && (
-                    <section>
-                      <h2
-                        className="mb-2 text-xs font-bold uppercase tracking-wider"
-                        style={{ color: customization.color }}
-                      >
-                        Projects
-                      </h2>
-                      <div className="space-y-2.5">
-                        {resume.projects.map((p, i) => (
-                          <div key={i}>
-                            <h3 className="text-sm font-bold text-slate-900">
-                              {p.title}{" "}
-                              {p.tech && (
-                                <span className="text-xs font-normal text-slate-500">
-                                  | {p.tech}
-                                </span>
-                              )}
-                            </h3>
-                            <p className="text-xs text-slate-700">
-                              {p.description}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {(resume.education || []).length > 0 && (
-                    <section>
-                      <h2
-                        className="mb-2 text-xs font-bold uppercase tracking-wider"
-                        style={{ color: customization.color }}
-                      >
-                        Education
-                      </h2>
-                      <div className="space-y-2">
-                        {resume.education.map((edu, i) => (
-                          <div key={i}>
-                            <div className="flex items-baseline justify-between">
-                              <h3 className="text-sm font-bold text-slate-900">
-                                {edu.degree}
-                              </h3>
-                              <span className="text-[11px] text-slate-500">
-                                {edu.period}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-600">{edu.school}</p>
-                            {edu.details && (
-                              <p className="text-[11px] text-slate-500">
-                                {edu.details}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                </div>
-              </div>
-            ) : (
-              /* Modern & ATS Minimal single-column layouts */
-              <div className="space-y-5">
-                <header
-                  className={
-                    template === "modern"
-                      ? "border-b-2 pb-4"
-                      : "border-b border-slate-300 pb-3 text-center"
-                  }
-                  style={{
-                    borderColor:
-                      template === "modern" ? customization.color : undefined,
-                  }}
-                >
-                  <h1
-                    className="text-3xl font-extrabold tracking-tight"
-                    style={{
-                      color:
-                        template === "modern" ? customization.color : "#0f172a",
-                    }}
-                  >
-                    {resume.name || "Your Name"}
-                  </h1>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-600">
-                    {resume.title || "Professional Title"}
-                  </p>
-                  <div
-                    className={`mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 ${
-                      template === "minimal" ? "justify-center" : ""
-                    }`}
-                  >
-                    {[
-                      resume.contact?.email,
-                      resume.contact?.phone,
-                      resume.contact?.location,
-                      resume.contact?.linkedin,
-                      resume.contact?.github,
-                      resume.contact?.portfolio,
-                    ]
-                      .filter(Boolean)
-                      .map((item, idx) => (
-                        <span key={idx}>{item}</span>
-                      ))}
-                  </div>
-                </header>
-
-                {resume.summary && (
-                  <section>
-                    <h2
-                      className="mb-1.5 border-b border-slate-200 pb-1 text-xs font-bold uppercase tracking-wider"
-                      style={{ color: customization.color }}
-                    >
-                      Summary
-                    </h2>
-                    <p className="text-xs leading-relaxed text-slate-700">
-                      {resume.summary}
-                    </p>
-                  </section>
-                )}
-
-                {(resume.experience || []).length > 0 && (
-                  <section>
-                    <h2
-                      className="mb-2 border-b border-slate-200 pb-1 text-xs font-bold uppercase tracking-wider"
-                      style={{ color: customization.color }}
-                    >
-                      Experience
-                    </h2>
-                    <div className="space-y-3.5">
-                      {resume.experience.map((exp, i) => (
-                        <div key={i}>
-                          <div className="flex items-baseline justify-between gap-2">
-                            <h3 className="text-sm font-bold text-slate-900">
-                              {exp.role}
-                            </h3>
-                            <span className="text-xs font-medium text-slate-500">
-                              {exp.period}
-                            </span>
-                          </div>
-                          <p className="text-xs font-semibold text-slate-600">
-                            {exp.company}
-                          </p>
-                          <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700">
-                            {exp.description}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {(resume.projects || []).length > 0 && (
-                  <section>
-                    <h2
-                      className="mb-2 border-b border-slate-200 pb-1 text-xs font-bold uppercase tracking-wider"
-                      style={{ color: customization.color }}
-                    >
-                      Projects
-                    </h2>
-                    <div className="space-y-2.5">
-                      {resume.projects.map((p, i) => (
-                        <div key={i}>
-                          <h3 className="text-sm font-bold text-slate-900">
-                            {p.title}{" "}
-                            {p.tech && (
-                              <span className="text-xs font-normal text-slate-500">
-                                — {p.tech}
-                              </span>
-                            )}
-                          </h3>
-                          <p className="text-xs leading-relaxed text-slate-700">
-                            {p.description}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {(resume.education || []).length > 0 && (
-                  <section>
-                    <h2
-                      className="mb-2 border-b border-slate-200 pb-1 text-xs font-bold uppercase tracking-wider"
-                      style={{ color: customization.color }}
-                    >
-                      Education
-                    </h2>
-                    <div className="space-y-2">
-                      {resume.education.map((edu, i) => (
-                        <div key={i}>
-                          <div className="flex items-baseline justify-between">
-                            <h3 className="text-sm font-bold text-slate-900">
-                              {edu.degree}
-                            </h3>
-                            <span className="text-xs text-slate-500">
-                              {edu.period}
-                            </span>
-                          </div>
-                          <p className="text-xs font-medium text-slate-600">
-                            {edu.school}
-                          </p>
-                          {edu.details && (
-                            <p className="text-xs text-slate-500">
-                              {edu.details}
-                            </p>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {(resume.skills || []).length > 0 && (
-                  <section>
-                    <h2
-                      className="mb-2 border-b border-slate-200 pb-1 text-xs font-bold uppercase tracking-wider"
-                      style={{ color: customization.color }}
-                    >
-                      Skills
-                    </h2>
-                    <div className="flex flex-wrap gap-1.5">
-                      {resume.skills.map((s, i) => (
-                        <span
-                          key={i}
-                          className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-800"
-                        >
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {(resume.certifications || []).length > 0 && (
-                  <section>
-                    <h2
-                      className="mb-2 border-b border-slate-200 pb-1 text-xs font-bold uppercase tracking-wider"
-                      style={{ color: customization.color }}
-                    >
-                      Certifications
-                    </h2>
-                    <ul className="space-y-1 text-xs text-slate-700">
-                      {resume.certifications.map((c, i) => (
-                        <li key={i}>
-                          <strong>{c.name}</strong>
-                          {c.issuer ? ` — ${c.issuer}` : ""}
-                          {c.year ? ` (${c.year})` : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-              </div>
-            )}
+        <main className="flex flex-col items-center gap-3 lg:col-span-7 print:col-span-12">
+          <div className="print:hidden flex w-full max-w-[820px] items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs shadow-sm">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: customization.color }}
+              />
+              <span className="font-bold text-slate-800">
+                {activeTemplateConfig.name}
+              </span>
+              <span className="text-slate-400">•</span>
+              <span className="text-slate-600">
+                {activeTemplateConfig.layoutLabel}
+              </span>
+              <span
+                className={
+                  activeTemplateConfig.atsSafe
+                    ? "rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
+                    : "rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-700"
+                }
+              >
+                {activeTemplateConfig.classification}
+              </span>
+            </div>
+            <button
+              onClick={() => navigate("/select-template")}
+              className="font-semibold text-blue-600 hover:text-blue-700"
+            >
+              Change Template
+            </button>
           </div>
+          <DynamicResumePreview
+            resume={resume}
+            templateConfig={activeTemplateConfig}
+            color={customization.color}
+            font={customization.font}
+          />
         </main>
       </div>
     </div>

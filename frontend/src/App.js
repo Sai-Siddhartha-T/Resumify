@@ -10,6 +10,7 @@ import TemplateSelection from "./components/Templates/TemplateSelection";
 import ResumeBuilder from "./pages/ResumeBuilder";
 import CoverLetterStudio from "./pages/CoverLetterStudio";
 import JobTracker from "./pages/JobTracker";
+import InterviewPrep from "./pages/InterviewPrep";
 import ViewResumes from "./pages/ViewResumes";
 import ResumeDetails from "./pages/ResumeDetails";
 
@@ -30,6 +31,7 @@ function App() {
         <Route path="/resume-builder" element={<ResumeBuilder />} />
         <Route path="/cover-letter" element={<CoverLetterStudio />} />
         <Route path="/job-tracker" element={<JobTracker />} />
+        <Route path="/interview-prep" element={<InterviewPrep />} />
         <Route path="/view-resumes" element={<ViewResumes />} />
         <Route path="/resume/:id" element={<ResumeDetails />} />
 

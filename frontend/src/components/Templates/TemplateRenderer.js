@@ -1,13 +1,20 @@
 import React from "react";
-import UniversalTemplate from "./UniversalTemplate";
+import DynamicResumePreview from "./DynamicResumePreview";
+import { getTemplateById } from "../../data/templatesRegistry";
 
-const TemplateRenderer = ({ templateId, resumeData, selectedFont, selectedColor }) => {
+const TemplateRenderer = ({
+  templateId,
+  resumeData,
+  selectedFont,
+  selectedColor,
+}) => {
+  const templateConfig = getTemplateById(templateId || "modern-1");
   return (
-    <UniversalTemplate
-      template={templateId || "modern"}
-      resumeData={resumeData}
-      selectedFont={selectedFont}
-      selectedColor={selectedColor}
+    <DynamicResumePreview
+      resume={resumeData || {}}
+      templateConfig={templateConfig}
+      color={selectedColor || templateConfig.accent}
+      font={selectedFont || templateConfig.font}
     />
   );
 };

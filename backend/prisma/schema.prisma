@@ -8,23 +8,78 @@ datasource db {
 }
 
 model User {
-  id       Int      @id @default(autoincrement())
-  name     String
-  email    String   @unique
-  password String
-  picture  String?
-  createdAt DateTime @default(now())  
-  resumes  Resume[]
+  id              Int              @id @default(autoincrement())
+  name            String
+  email           String           @unique
+  password        String
+  picture         String?
+  plan            String           @default("free")
+  createdAt       DateTime         @default(now())
+  resumes         Resume[]
+  coverLetters    CoverLetter[]
+  jobApplications JobApplication[]
+  favorites       TemplateFavorite[]
 }
 
 model Resume {
+  id          Int             @id @default(autoincrement())
+  title       String
+  content     Json
+  template    String          @default("modern-01")
+  isMaster    Boolean         @default(false)
+  atsScore    Int?
+  userId      Int
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions    ResumeVersion[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model ResumeVersion {
+  id        Int      @id @default(autoincrement())
+  resumeId  Int
+  resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  label     String
+  content   Json
+  template  String
+  createdAt DateTime @default(now())
+}
+
+model CoverLetter {
   id        Int      @id @default(autoincrement())
   title     String
-  content   Json
-  template  String   @default("modern")
+  company   String?
+  role      String?
+  content   String
   userId    Int
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
+model JobApplication {
+  id          Int      @id @default(autoincrement())
+  company     String
+  role        String
+  salary      String?
+  deadline    String?
+  status      String   @default("Saved")
+  jobUrl      String?
+  description String?
+  notes       String?
+  resumeId    Int?
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TemplateFavorite {
+  id         Int      @id @default(autoincrement())
+  templateId String
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, templateId])
+}

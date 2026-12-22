@@ -2,7 +2,8 @@ import React, { useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import ResumePreview from "../components/Customization/ResumePreview";
+import DynamicResumePreview from "../components/Templates/DynamicResumePreview";
+import { getTemplateById } from "../data/templatesRegistry";
 
 const ResumeDetails = () => {
   const location = useLocation();
@@ -38,10 +39,11 @@ const ResumeDetails = () => {
   const template =
     resume.template ||
     localStorage.getItem("selectedTemplate") ||
-    "professional";
+    "modern-1";
+  const templateConfig = getTemplateById(template);
 
-  const handleDownloadPDF = async () => {
-    await previewRef.current?.downloadPDF();
+  const handleDownloadPDF = () => {
+    window.print();
   };
 
   return (
@@ -52,21 +54,23 @@ const ResumeDetails = () => {
         </h2>
 
         {/* Resume Preview */}
-        <ResumePreview
-          ref={previewRef}
-          resumeData={resumeData}
-          selectedFont={customization.font}
-          selectedColor={customization.color}
-          showDownloadButton={false}
-          selectedTemplate={template}
-        />
+        <div className="flex justify-center" ref={previewRef}>
+          <DynamicResumePreview
+            resume={resumeData}
+            templateConfig={templateConfig}
+            color={customization.color || templateConfig.accent}
+            font={customization.font || templateConfig.font}
+          />
+        </div>
 
         {/* Actions */}
         <div className="grid gap-3 md:grid-cols-2">
           <Button
             className="bg-green-600 hover:bg-green-700"
             onClick={() =>
-              navigate("/edit-resume", { state: { resume } })
+              navigate("/resume-builder", {
+                state: { resume, selectedTemplate: template },
+              })
             }
           >
             Edit Resume

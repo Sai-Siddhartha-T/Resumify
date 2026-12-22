@@ -1,127 +1,317 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import templates from "./templatesData";
-import { Button } from "../ui/button";
-import { Card, CardContent } from "../ui/card";
-import TemplatePreview from "./TemplatePreview";
+import {
+  Search,
+  Heart,
+  ShieldCheck,
+  Sparkles,
+  ArrowLeft,
+  ArrowRight,
+  LayoutGrid,
+} from "lucide-react";
+import {
+  TEMPLATES_REGISTRY,
+  TEMPLATE_CATEGORIES,
+} from "../../data/templatesRegistry";
 
-const TemplateSelection = () => {
-  const [selectedTemplate, setSelectedTemplate] = useState(null);
-  const [previewTemplate, setPreviewTemplate] = useState(null);
-  const navigate = useNavigate();
+const FAV_KEY = "resumify_favorite_templates_v1";
 
-  useEffect(() => {
-    // Load selected template from localStorage (optional)
-    const stored = localStorage.getItem("selectedTemplate");
-    if (stored) setSelectedTemplate(stored);
-  }, []);
-
-  const handleTemplateSelect = (template) => {
-    setSelectedTemplate(template.id);
-    localStorage.setItem("selectedTemplate", template.id);
-  };
-
-  const handlePreview = (template) => {
-    setPreviewTemplate(template);
-    window.scrollTo({ top: 0, behavior: "smooth" }); // Smooth scroll to top
-  };
-
-  const handleProceed = () => {
-    const storedTemplate = selectedTemplate || localStorage.getItem("selectedTemplate");
-
-    if (!storedTemplate) {
-      alert("Please select a template before proceeding!");
-      return;
-    }
-
-    navigate("/resume-builder", { state: { selectedTemplate: storedTemplate } });
-  };
+const MiniPreview = ({ tpl }) => {
+  const isSidebarLeft = tpl.layout === "sidebar-left";
+  const isSidebarRight = tpl.layout === "sidebar-right";
+  const isBanner = tpl.layout === "banner" || tpl.headerStyle === "banner";
 
   return (
-    <motion.div
-      className="flex flex-col items-center min-h-screen bg-gray-100 p-6"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+    <div
+      className="flex h-48 w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-inner transition group-hover:shadow-md"
+      style={{ fontFamily: tpl.font }}
     >
-      <Card className="w-full max-w-6xl p-6 shadow-xl rounded-2xl">
-        <h2 className="text-3xl font-bold text-center mb-8">Choose a Resume Template</h2>
+      {isBanner ? (
+        <div
+          className="px-3 py-2.5 text-white"
+          style={{ backgroundColor: tpl.accent }}
+        >
+          <div className="h-2.5 w-24 rounded bg-white/90" />
+          <div className="mt-1 h-1.5 w-16 rounded bg-white/60" />
+        </div>
+      ) : null}
 
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {templates.map((template) => {
-            const isSelected = selectedTemplate === template.id;
+      <div
+        className={`flex flex-1 gap-2 p-2.5 ${
+          isSidebarRight ? "flex-row-reverse" : "flex-row"
+        }`}
+      >
+        {(isSidebarLeft || isSidebarRight) && (
+          <div
+            className="flex w-1/3 flex-col gap-1.5 rounded p-2"
+            style={{ backgroundColor: tpl.accent }}
+          >
+            <div className="h-2 w-3/4 rounded bg-white/90" />
+            <div className="h-1.5 w-1/2 rounded bg-white/60" />
+            <div className="mt-2 h-1.5 w-full rounded bg-white/40" />
+            <div className="h-1.5 w-5/6 rounded bg-white/40" />
+            <div className="mt-auto flex flex-wrap gap-1">
+              <span className="h-2 w-5 rounded bg-white/30" />
+              <span className="h-2 w-6 rounded bg-white/30" />
+            </div>
+          </div>
+        )}
 
-            return (
-              <motion.div
-                key={template.id}
-                className={`border rounded-xl p-4 shadow-md cursor-pointer transition-all ${
-                  isSelected ? "border-blue-600 shadow-lg scale-105" : "border-gray-300"
+        <div className="flex flex-1 flex-col gap-2">
+          {!isBanner && !isSidebarLeft && !isSidebarRight && (
+            <div
+              className={`border-b pb-1.5 ${
+                tpl.headerStyle === "center" ? "text-center" : ""
+              }`}
+              style={{
+                borderColor:
+                  tpl.headerStyle === "border-left" ? "transparent" : tpl.accent,
+                borderLeftWidth: tpl.headerStyle === "border-left" ? 3 : 0,
+                paddingLeft: tpl.headerStyle === "border-left" ? 6 : 0,
+              }}
+            >
+              <div
+                className={`h-2.5 w-28 rounded ${
+                  tpl.headerStyle === "center" ? "mx-auto" : ""
                 }`}
-                onClick={() => handleTemplateSelect(template)}
-                whileHover={{ scale: 1.05, boxShadow: "0 0 12px rgba(0, 0, 255, 0.4)" }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <img
-                  src={template.image}
-                  alt={`Preview of ${template.name} template`}
-                  className="w-full h-48 object-cover rounded-md shadow-sm"
-                />
-                <h3 className="text-lg font-semibold mt-3">{template.name}</h3>
-                <p className="text-sm text-gray-600">{template.description}</p>
+                style={{ backgroundColor: tpl.accent }}
+              />
+              <div
+                className={`mt-1 h-1.5 w-20 rounded bg-slate-300 ${
+                  tpl.headerStyle === "center" ? "mx-auto" : ""
+                }`}
+              />
+            </div>
+          )}
 
-                <div className="flex gap-2 mt-4">
-                  <Button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleTemplateSelect(template);
-                    }}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
-                    aria-label={`Select ${template.name}`}
+          <div className="space-y-1">
+            <div
+              className="h-1.5 w-12 rounded"
+              style={{ backgroundColor: tpl.accent, opacity: 0.7 }}
+            />
+            <div className="h-1.5 w-full rounded bg-slate-100" />
+            <div className="h-1.5 w-5/6 rounded bg-slate-100" />
+          </div>
+
+          <div className="space-y-1">
+            <div
+              className="h-1.5 w-14 rounded"
+              style={{ backgroundColor: tpl.accent, opacity: 0.7 }}
+            />
+            <div className="h-1.5 w-full rounded bg-slate-200" />
+            <div className="h-1.5 w-4/5 rounded bg-slate-100" />
+            <div className="h-1.5 w-3/5 rounded bg-slate-100" />
+          </div>
+
+          <div className="mt-auto flex flex-wrap gap-1">
+            <span className="h-2.5 w-8 rounded bg-slate-100" />
+            <span className="h-2.5 w-10 rounded bg-slate-100" />
+            <span className="h-2.5 w-7 rounded bg-slate-100" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const TemplateSelection = () => {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  const [classification, setClassification] = useState("All");
+  const [onlyFavs, setOnlyFavs] = useState(false);
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+  }, [favorites]);
+
+  const toggleFav = (id, e) => {
+    e.stopPropagation();
+    setFavorites((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const filtered = useMemo(() => {
+    return TEMPLATES_REGISTRY.filter((t) => {
+      if (category !== "All" && t.category !== category) return false;
+      if (classification === "ATS-Safe" && !t.atsSafe) return false;
+      if (classification === "Creative" && t.atsSafe) return false;
+      if (onlyFavs && !favorites.includes(t.id)) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return (
+          t.name.toLowerCase().includes(q) ||
+          t.category.toLowerCase().includes(q) ||
+          t.layoutLabel.toLowerCase().includes(q) ||
+          t.fontName.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [category, classification, onlyFavs, search, favorites]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/")}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+            >
+              <ArrowLeft className="h-4 w-4" /> Home
+            </button>
+            <div>
+              <h1 className="inline-flex items-center gap-2 text-lg font-extrabold tracking-tight">
+                <LayoutGrid className="h-5 w-5 text-blue-600" />
+                Template Marketplace
+              </h1>
+              <p className="text-xs text-slate-500">
+                {TEMPLATES_REGISTRY.length} distinct templates • Switch anytime without losing content
+              </p>
+            </div>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search templates, styles, fonts..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-6 py-6">
+        {/* Classification + Favorites Bar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {["All", "ATS-Safe", "Creative"].map((cls) => (
+              <button
+                key={cls}
+                onClick={() => setClassification(cls)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  classification === cls
+                    ? "bg-slate-900 text-white"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {cls === "ATS-Safe" && <ShieldCheck className="h-3.5 w-3.5" />}
+                {cls === "Creative" && <Sparkles className="h-3.5 w-3.5" />}
+                {cls}
+              </button>
+            ))}
+            <button
+              onClick={() => setOnlyFavs((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                onlyFavs
+                  ? "bg-rose-600 text-white"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${onlyFavs ? "fill-white" : ""}`} />
+              Favorites ({favorites.length})
+            </button>
+          </div>
+          <span className="text-xs font-semibold text-slate-500">
+            Showing {filtered.length} of {TEMPLATES_REGISTRY.length} templates
+          </span>
+        </div>
+
+        {/* Category Pills */}
+        <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
+          {["All", ...TEMPLATE_CATEGORIES].map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setCategory(cat)}
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                category === cat
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Grid */}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {filtered.map((tpl) => {
+            const isFav = favorites.includes(tpl.id);
+            return (
+              <div
+                key={tpl.id}
+                onClick={() =>
+                  navigate("/resume-builder", {
+                    state: { selectedTemplate: tpl.id, templateConfig: tpl },
+                  })
+                }
+                className="group flex cursor-pointer flex-col rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md"
+              >
+                <div className="relative">
+                  <MiniPreview tpl={tpl} />
+                  <button
+                    onClick={(e) => toggleFav(tpl.id, e)}
+                    aria-label="Favorite template"
+                    className="absolute right-2 top-2 rounded-full bg-white/90 p-1.5 text-slate-400 shadow hover:text-rose-500"
                   >
-                    Select
-                  </Button>
-                  <Button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handlePreview(template);
-                    }}
-                    className="flex-1 bg-gray-600 hover:bg-gray-700 text-white"
-                    aria-label={`Preview ${template.name}`}
-                  >
-                    Preview
-                  </Button>
+                    <Heart
+                      className={`h-3.5 w-3.5 ${
+                        isFav ? "fill-rose-500 text-rose-500" : ""
+                      }`}
+                    />
+                  </button>
                 </div>
-              </motion.div>
+
+                <div className="mt-3 flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {tpl.name}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {tpl.layoutLabel} • {tpl.fontName}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      tpl.atsSafe
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-purple-50 text-purple-700"
+                    }`}
+                  >
+                    {tpl.atsSafe ? "ATS-Safe" : "Creative"}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: tpl.accent }}
+                    />
+                    {tpl.category}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 group-hover:translate-x-0.5 transition">
+                    Use <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </div>
             );
           })}
-        </CardContent>
-
-        <div className="flex justify-between items-center mt-8">
-          <Button
-            onClick={() => navigate("/dashboard")}
-            className="bg-gray-500 hover:bg-gray-600 text-white"
-          >
-            Back to Dashboard
-          </Button>
-          <Button
-            onClick={handleProceed}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-          >
-            Proceed to Resume Builder
-          </Button>
         </div>
-      </Card>
-
-      {/* ✅ Modal Preview */}
-      {previewTemplate && (
-        <TemplatePreview
-          template={previewTemplate}
-          onClose={() => setPreviewTemplate(null)}
-          onProceed={handleProceed}
-        />
-      )}
-    </motion.div>
+      </main>
+    </div>
   );
 };
 
