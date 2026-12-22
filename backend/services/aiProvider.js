@@ -1,7 +1,8 @@
 /**
  * Configurable AI Provider Abstraction for Resumify.
- * Supports OpenAI, Gemini, or built-in deterministic smart NLP engine (zero-fabrication).
- * Set AI_PROVIDER=openai|gemini|local and corresponding API key in backend/.env.
+ * Supports: gemini (GEMINI_API_KEY), groq (GROQ_API_KEY), openai (OPENAI_API_KEY),
+ * and zero-fabrication local smart NLP fallback (local-smart-nlp).
+ * Set AI_PROVIDER=gemini|groq|openai|local in backend/.env.
  */
 
 const WEAK_PHRASES = [
@@ -27,16 +28,13 @@ function enhanceBulletLocal(bullet = "") {
   }
 
   let improved = clean;
-  // Replace common weak openers
   improved = improved.replace(/^responsible for\s+/i, "Managed ");
   improved = improved.replace(/^worked on\s+/i, "Engineered ");
   improved = improved.replace(/^helped (to |with )?/i, "Collaborated to ");
   improved = improved.replace(/^assisted (in |with )?/i, "Supported ");
 
-  // Capitalize first letter
   improved = improved.charAt(0).toUpperCase() + improved.slice(1);
 
-  // If it doesn't start with a strong verb, suggest one
   const startsStrong = ACTION_VERBS.some((v) =>
     improved.toLowerCase().startsWith(v.toLowerCase())
   );
@@ -44,10 +42,8 @@ function enhanceBulletLocal(bullet = "") {
     improved = `Delivered ${improved.charAt(0).toLowerCase()}${improved.slice(1)}`;
   }
 
-  // Ensure it ends cleanly and remind about metrics without fabricating them
   if (!/[.!?]$/.test(improved)) improved += ".";
-  const hasNumber = /\d/.test(improved);
-  if (!hasNumber) {
+  if (!/\d/.test(improved)) {
     improved += " [Add real metric if available, e.g., time saved or % impact]";
   }
   return improved;
@@ -74,7 +70,6 @@ function checkWeakLanguageLocal(text = "") {
       });
     }
   }
-  // Repeated exclamation marks
   if (/!/.test(text)) {
     findings.push({
       issue: "Avoid exclamation marks in formal resumes.",
@@ -132,7 +127,7 @@ async function callOpenAI(prompt, system) {
         { role: "system", content: system },
         { role: "user", content: prompt },
       ],
-      temperature: 0.4,
+      temperature: 0.35,
     }),
   });
   if (!res.ok) return null;
@@ -140,35 +135,92 @@ async function callOpenAI(prompt, system) {
   return data.choices?.[0]?.message?.content?.trim() || null;
 }
 
+async function callGroq(prompt, system) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) return null;
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: prompt },
+      ],
+      temperature: 0.35,
+    }),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content?.trim() || null;
+}
+
+async function callGemini(prompt, system) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.35 },
+      }),
+    }
+  );
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+}
+
+async function runLLM(prompt, system) {
+  const active = aiProvider.getActiveProvider();
+  if (active === "gemini") return { text: await callGemini(prompt, system), provider: "gemini" };
+  if (active === "groq") return { text: await callGroq(prompt, system), provider: "groq" };
+  if (active === "openai") return { text: await callOpenAI(prompt, system), provider: "openai" };
+  return { text: null, provider: "local-smart-nlp" };
+}
+
 const aiProvider = {
   getActiveProvider() {
-    if (process.env.AI_PROVIDER === "openai" && process.env.OPENAI_API_KEY) {
-      return "openai";
-    }
+    const pref = (process.env.AI_PROVIDER || "").toLowerCase();
+    if (pref === "gemini" && process.env.GEMINI_API_KEY) return "gemini";
+    if (pref === "groq" && process.env.GROQ_API_KEY) return "groq";
+    if (pref === "openai" && process.env.OPENAI_API_KEY) return "openai";
+    if (process.env.GEMINI_API_KEY) return "gemini";
+    if (process.env.GROQ_API_KEY) return "groq";
+    if (process.env.OPENAI_API_KEY) return "openai";
     return "local-smart-nlp";
   },
 
   async enhanceBullet(bullet) {
-    if (this.getActiveProvider() === "openai") {
-      const result = await callOpenAI(
-        `Rewrite this resume bullet with a strong action verb and clear impact. NEVER invent metrics or facts not present:\n"${bullet}"`,
-        "You are a factual, concise career coach. Never fabricate numbers, companies, or achievements."
-      );
-      if (result) return { improved: result, provider: "openai" };
-    }
+    const { text, provider } = await runLLM(
+      `Rewrite this resume bullet with a strong action verb and clear impact. NEVER invent metrics or facts not present:\n"${bullet}"`,
+      "You are a factual, concise career coach. Never fabricate numbers, companies, or achievements."
+    );
+    if (text) return { improved: text, provider };
     return { improved: enhanceBulletLocal(bullet), provider: "local-smart-nlp" };
   },
 
   async generateSummary(resume) {
-    if (this.getActiveProvider() === "openai") {
-      const result = await callOpenAI(
-        `Write a concise 2-3 sentence resume summary using ONLY this real data (do not fabricate metrics):\n${JSON.stringify(
-          { title: resume.title, skills: resume.skills, experience: (resume.experience || []).slice(0, 2) }
-        )}`,
-        "You are a professional resume writer. Strictly use only facts provided by the user."
-      );
-      if (result) return { summary: result, provider: "openai" };
-    }
+    const { text, provider } = await runLLM(
+      `Write a concise 2-3 sentence resume summary using ONLY this real data (do not fabricate metrics):\n${JSON.stringify(
+        {
+          title: resume.title,
+          skills: resume.skills,
+          experience: (resume.experience || []).slice(0, 2),
+          education: (resume.education || []).slice(0, 1),
+        }
+      )}`,
+      "You are a professional resume writer. Strictly use only facts provided by the user."
+    );
+    if (text) return { summary: text, provider };
     return { summary: generateSummaryLocal(resume), provider: "local-smart-nlp" };
   },
 

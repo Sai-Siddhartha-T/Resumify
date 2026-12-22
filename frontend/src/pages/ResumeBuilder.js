@@ -439,10 +439,10 @@ const ResumeBuilder = () => {
                   `${(resume.name || "resume").toLowerCase().replace(/\s+/g, "-")}.doc`
                 )
               }
-              title="Export Word (.doc)"
+              title="Export Word-compatible document (.doc)"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              DOCX
+              Word (.doc)
             </button>
 
             <button
@@ -492,9 +492,35 @@ const ResumeBuilder = () => {
           <div className="max-h-[calc(100vh-170px)] space-y-4 overflow-y-auto p-5">
             {activeTab === "basics" && (
               <div className="space-y-3">
-                <h2 className="text-base font-bold text-slate-900">
-                  Personal Information
-                </h2>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Personal Information
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateField(
+                        "mode",
+                        resume.mode === "student" ? "professional" : "student"
+                      )
+                    }
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                      resume.mode === "student"
+                        ? "bg-indigo-600 text-white"
+                        : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {resume.mode === "student"
+                      ? "Student / Intern Mode: ON"
+                      : "Switch to Student Mode"}
+                  </button>
+                </div>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  placeholder="Profile Photo URL (optional — for Sidebar & Executive templates)"
+                  value={resume.photoUrl || ""}
+                  onChange={(e) => updateField("photoUrl", e.target.value)}
+                />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <input
                     className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"

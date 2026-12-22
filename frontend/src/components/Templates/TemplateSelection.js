@@ -20,74 +20,142 @@ const MiniPreview = ({ tpl }) => {
   const isSidebarLeft = tpl.layout === "sidebar-left";
   const isSidebarRight = tpl.layout === "sidebar-right";
   const isBanner = tpl.layout === "banner" || tpl.headerStyle === "banner";
+  const isAcademic = tpl.layout === "academic";
+  const sidebarBg = tpl.accent === "#2563eb" ? "#0f172a" : tpl.accent;
+
+  // Editorial Magazine Banner Archetype (Bottom-Left Benchmark)
+  if (isBanner) {
+    return (
+      <div
+        className="flex h-48 w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-inner transition group-hover:shadow-md"
+        style={{ fontFamily: tpl.font }}
+      >
+        <div
+          className="border-b px-3 py-3"
+          style={{ backgroundColor: "#faf6f0", borderColor: "#e6dfd3" }}
+        >
+          <div className="h-1 w-10 rounded" style={{ backgroundColor: "#b48a3c" }} />
+          <div
+            className="mt-1.5 h-3 w-28 rounded"
+            style={{ backgroundColor: tpl.accent }}
+          />
+          <div className="my-1.5 h-[1px] w-14" style={{ backgroundColor: "#b48a3c" }} />
+          <div className="h-1.5 w-20 rounded bg-slate-500/70" />
+        </div>
+        <div className="flex flex-1 flex-col gap-2 p-3">
+          <div className="h-1.5 w-14 rounded" style={{ backgroundColor: tpl.accent, opacity: 0.75 }} />
+          <div className="h-1.5 w-full rounded bg-slate-100" />
+          <div className="h-1.5 w-5/6 rounded bg-slate-100" />
+          <div className="mt-1 h-1.5 w-16 rounded" style={{ backgroundColor: tpl.accent, opacity: 0.75 }} />
+          <div className="h-1.5 w-full rounded bg-slate-200/80" />
+          <div className="h-1.5 w-4/5 rounded bg-slate-100" />
+        </div>
+      </div>
+    );
+  }
+
+  // Academic Hanging-Date Archetype (Bottom-Right Benchmark)
+  if (isAcademic) {
+    return (
+      <div
+        className="flex h-48 w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white p-3 shadow-inner transition group-hover:shadow-md"
+        style={{ fontFamily: "'Merriweather', Georgia, serif" }}
+      >
+        <div className="border-b border-slate-900 pb-2 text-center">
+          <div className="mx-auto h-2 w-20 rounded bg-slate-900" />
+          <div className="mx-auto mt-1 h-1 w-14 rounded bg-slate-500" />
+          <div className="mx-auto mt-1 h-1 w-16 rounded bg-slate-400" />
+        </div>
+        <div className="mt-2.5 space-y-2">
+          <div className="h-1 w-12 rounded bg-slate-800" />
+          <div className="grid grid-cols-4 gap-1.5">
+            <div className="h-1.5 rounded bg-slate-400" />
+            <div className="col-span-3 space-y-1">
+              <div className="h-1.5 w-full rounded bg-slate-700" />
+              <div className="h-1 w-4/5 rounded bg-slate-200" />
+              <div className="h-1 w-3/5 rounded bg-slate-100" />
+            </div>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            <div className="h-1.5 rounded bg-slate-400" />
+            <div className="col-span-3 space-y-1">
+              <div className="h-1.5 w-5/6 rounded bg-slate-700" />
+              <div className="h-1 w-3/4 rounded bg-slate-200" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
       className="flex h-48 w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-inner transition group-hover:shadow-md"
       style={{ fontFamily: tpl.font }}
     >
-      {isBanner ? (
-        <div
-          className="px-3 py-2.5 text-white"
-          style={{ backgroundColor: tpl.accent }}
-        >
-          <div className="h-2.5 w-24 rounded bg-white/90" />
-          <div className="mt-1 h-1.5 w-16 rounded bg-white/60" />
-        </div>
-      ) : null}
-
       <div
-        className={`flex flex-1 gap-2 p-2.5 ${
+        className={`flex flex-1 gap-2 ${
           isSidebarRight ? "flex-row-reverse" : "flex-row"
         }`}
       >
         {(isSidebarLeft || isSidebarRight) && (
           <div
-            className="flex w-1/3 flex-col gap-1.5 rounded p-2"
-            style={{ backgroundColor: tpl.accent }}
+            className="flex w-[34%] flex-col gap-1.5 p-2"
+            style={{ backgroundColor: sidebarBg }}
           >
-            <div className="h-2 w-3/4 rounded bg-white/90" />
-            <div className="h-1.5 w-1/2 rounded bg-white/60" />
-            <div className="mt-2 h-1.5 w-full rounded bg-white/40" />
-            <div className="h-1.5 w-5/6 rounded bg-white/40" />
-            <div className="mt-auto flex flex-wrap gap-1">
-              <span className="h-2 w-5 rounded bg-white/30" />
-              <span className="h-2 w-6 rounded bg-white/30" />
+            <div className="mx-auto h-7 w-7 rounded-sm border border-white/70 bg-white/15" />
+            <div className="mt-1 h-1 w-full rounded bg-white/30" />
+            <div className="h-1 w-5/6 rounded bg-white/30" />
+            <div className="mt-2 h-1 w-10 rounded bg-white/80" />
+            <div className="h-1 w-full overflow-hidden rounded bg-white/20">
+              <div className="h-full w-4/5 bg-white" />
+            </div>
+            <div className="h-1 w-full overflow-hidden rounded bg-white/20">
+              <div className="h-full w-3/5 bg-white" />
+            </div>
+            <div className="h-1 w-full overflow-hidden rounded bg-white/20">
+              <div className="h-full w-3/4 bg-white" />
             </div>
           </div>
         )}
 
-        <div className="flex flex-1 flex-col gap-2">
-          {!isBanner && !isSidebarLeft && !isSidebarRight && (
+        <div className="flex flex-1 flex-col gap-2 p-2.5">
+          {!isSidebarLeft && !isSidebarRight ? (
             <div
               className={`border-b pb-1.5 ${
                 tpl.headerStyle === "center" ? "text-center" : ""
               }`}
               style={{
                 borderColor:
-                  tpl.headerStyle === "border-left" ? "transparent" : tpl.accent,
+                  tpl.headerStyle === "border-left" ? "transparent" : "#cbd5e1",
                 borderLeftWidth: tpl.headerStyle === "border-left" ? 3 : 0,
+                borderLeftColor: tpl.accent,
                 paddingLeft: tpl.headerStyle === "border-left" ? 6 : 0,
               }}
             >
               <div
-                className={`h-2.5 w-28 rounded ${
+                className={`h-2.5 w-24 rounded ${
                   tpl.headerStyle === "center" ? "mx-auto" : ""
                 }`}
-                style={{ backgroundColor: tpl.accent }}
+                style={{ backgroundColor: "#0f172a" }}
               />
               <div
-                className={`mt-1 h-1.5 w-20 rounded bg-slate-300 ${
+                className={`mt-1 h-1 w-20 rounded bg-slate-400 ${
                   tpl.headerStyle === "center" ? "mx-auto" : ""
                 }`}
               />
+            </div>
+          ) : (
+            <div className="border-b-2 border-slate-900 pb-1">
+              <div className="h-2.5 w-20 rounded bg-slate-900" />
+              <div className="mt-1 h-1 w-12 rounded bg-slate-400" />
             </div>
           )}
 
           <div className="space-y-1">
             <div
-              className="h-1.5 w-12 rounded"
-              style={{ backgroundColor: tpl.accent, opacity: 0.7 }}
+              className="h-1 w-12 rounded"
+              style={{ backgroundColor: tpl.accent, opacity: 0.8 }}
             />
             <div className="h-1.5 w-full rounded bg-slate-100" />
             <div className="h-1.5 w-5/6 rounded bg-slate-100" />
@@ -95,18 +163,18 @@ const MiniPreview = ({ tpl }) => {
 
           <div className="space-y-1">
             <div
-              className="h-1.5 w-14 rounded"
-              style={{ backgroundColor: tpl.accent, opacity: 0.7 }}
+              className="h-1 w-14 rounded"
+              style={{ backgroundColor: tpl.accent, opacity: 0.8 }}
             />
-            <div className="h-1.5 w-full rounded bg-slate-200" />
+            <div className="h-1.5 w-full rounded bg-slate-200/80" />
             <div className="h-1.5 w-4/5 rounded bg-slate-100" />
             <div className="h-1.5 w-3/5 rounded bg-slate-100" />
           </div>
 
           <div className="mt-auto flex flex-wrap gap-1">
-            <span className="h-2.5 w-8 rounded bg-slate-100" />
-            <span className="h-2.5 w-10 rounded bg-slate-100" />
-            <span className="h-2.5 w-7 rounded bg-slate-100" />
+            <span className="h-2 w-8 rounded bg-slate-100" />
+            <span className="h-2 w-10 rounded bg-slate-100" />
+            <span className="h-2 w-7 rounded bg-slate-100" />
           </div>
         </div>
       </div>
